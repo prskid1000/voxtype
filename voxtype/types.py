@@ -99,6 +99,10 @@ class AppSettings:
     fast_load: bool = True
     fast_load_readers: int = 4
     fast_load_chunk_mb: int = 32
+    # Lock a loaded CPU model's weights in RAM (voxtype/mem_lock.py, like llama.cpp --mlock), STT and
+    # TTS. Idle weights were otherwise trimmed and written to pagefile.sys even with RAM free. Skipped
+    # for GPU models and when locking would leave < 8 GB free. Applied when the worker (re)starts.
+    lock_model_memory: bool = True
 
     # ── STT (one generic backend, family auto-detected) ─────────────
     # `stt_model_path` accepts any HF repo ID (auto-downloaded) or a

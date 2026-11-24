@@ -1209,6 +1209,11 @@ def _build_loading_card(window) -> QWidget:
                         _spin("fast_load_readers", 1, 16)))
     body.addWidget(_row(_label("Read Size (MiB)", "Size of one read."),
                         _spin("fast_load_chunk_mb", 8, 256, 8)))
+    body.addWidget(_row(_label("Keep Weights In RAM",
+        "Lock a CPU model's weights in RAM while it is loaded (like llama.cpp --mlock), so Windows "
+        "never pages them out to pagefile.sys. Skipped for GPU models and when it would leave less "
+        "than 8 GB free."),
+        _checkbox("lock_model_memory", "Enabled")))
     body.addWidget(_row(_label("Worker Idle Exit (s)",
         "Seconds the worker stays alive with both models unloaded before it exits to free the CUDA "
         "context. 0 = never exit."),

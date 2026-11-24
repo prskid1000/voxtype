@@ -69,6 +69,7 @@ class _Model:
         self.loaded_key: tuple | None = None
         self.last_used = time.monotonic()
         self.last_error = ""
+        self.mem_lock: Any = None   # mem_lock.Lock while a CPU model's weights are locked in RAM
 
     # The subset of cfg that forces a model rebuild (mirrors the old
     # engine _key()). Per-call kwargs (language/voice/opts) are excluded.
@@ -147,6 +148,10 @@ class _Model:
         be.load_sync(cfg)
         self.backend = be
         self.loaded_key = self._key()
+        # Keep CPU weights in RAM: idle weights were trimmed and written to pagefile.sys (~2 GB per idle
+        # stretch) even with plenty of RAM free. No-op for GPU models; skipped when RAM is short.
+        from voxtype import mem_lock
+        self.mem_lock = mem_lock.lock_backend(be)
         self.last_used = time.monotonic()
         took = self.last_used - t0
         log.info("%s ready in %.1f s (%s)", self.modality, took, be.runtime_info())
@@ -159,6 +164,12 @@ class _Model:
         be = self.backend
         self.backend = None
         self.loaded_key = None
+        if self.mem_lock is not None:
+            try:
+                self.mem_lock.release()
+            except Exception as exc:  # noqa: BLE001
+                log.debug("%s mem unlock exc (%s)", self.modality, exc)
+            self.mem_lock = None
         try:
             be.unload_sync()
         except Exception as exc:  # noqa: BLE001
